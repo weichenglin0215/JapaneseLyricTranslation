@@ -1,4 +1,4 @@
-﻿あたたかい 陽のあたる
+あたたかい 陽のあたる
 あたたかい ひのあたる
 a-ta-ta-ka-i hi-no-a-ta-ru (10)
 溫暖的陽光 靜靜照耀著 (10)
@@ -15,12 +15,12 @@ shou-jo-wa hi-to-ri-de (8)
 
 ぼんやりと 座ってた
 ぼんやりと すわってた
-bon-ya-ri-to suwat-te-ta (10)
+bon-ya-ri-to su-wat-te-ta (10)
 只是眼神茫然地 坐在原地 (10)
 
 つもった 白い雪が
 つもった しろいゆきが
-tsumot-ta shi-ro-i yu-ki-ga (10)
+tsu-mot-ta shi-ro-i yu-ki-ga (10)
 厚厚堆積著的 潔白冬雪 (10)
 
 だんだん とけてゆくのを
@@ -60,7 +60,7 @@ shou-jo-wa hi-to-ri-de (8)
 
 いつまでも 座ってた
 いつまでも すわってた
-i-tsu-ma-de-mo suwat-te-ta (10)
+i-tsu-ma-de-mo su-wat-te-ta (10)
 無論過了多久 都坐在原地 (10)
 
 木枯らしが のぞいてる
@@ -90,7 +90,7 @@ ka-wa-i-i ko-i-nu-ta-chi-ga (10)
 
 年老いてゆくのを
 としおいてゆくのを
-to-shi-o-i-te-yu-ku-no-o (8)
+to-shi-o-i-te yu-ku-no-o (8)
 隨著歲月 逐漸老去 (8)
 
 悲しそうに見ていたの
@@ -105,7 +105,7 @@ yu-me-ga ka-ze-no na-ka-de (8)
 
 褪せて 消えてしまったの
 あせて きえてしまったの
-a-se-te ki-e-te-shi-mat-ta-no (9)
+a-se-te ki-e-te shi-mat-ta-no (9)
 逐漸褪色 消失得無影無蹤 (9)
 
 木枯らしが通り過ぎる

@@ -49,7 +49,7 @@ a-i-wa ka-na-shi-i-ne bo-ku-no ka-wa-ri-ni ki-mi-ga (16)
 kyo-u-wa da-re-ka-no mu-ne-ni ne-mu-ru-ka-mo shi-re-na-i (18)
 
 bo-ku-ga te-re-ru-ka-ra da-re-mo mi-te-i-na-i mi-chi-o (17)
-yo-ri-so-i a-ru-ke-ru sa-mu-i hi-ga ki-mi-wa su-ki-da-tta (19)
+yo-ri-so-i a-ru-ke-ru sa-mu-i hi-ga ki-mi-wa su-ki-dat-ta (19)
 
 sa-yo-na-ra sa-yo-na-ra (8)
 sa-yo-na-ra mo-u-su-gu so-to-wa shi-ro-i fu-yu (14)
@@ -61,7 +61,7 @@ sa-yo-na-ra mo-u-su-gu so-to-wa shi-ro-i fu-yu (14)
 a-i-shi-ta-no-wa ta-shi-ka-ni ki-mi-da-ke (13)
 so-no-ma-ma-no ki-mi-da-ke (9)
 
-so-to-wa kyo-u-mo a-me ya-ga-te yu-ki-ni na-tte (14)
+so-to-wa kyo-u-mo a-me ya-ga-te yu-ki-ni nat-te (14)
 bo-ku-ra-no ko-ko-ro-no na-ka-ni fu-ri-tsu-mo-ru-da-ro-u (17)
 
 已 結束了呢 你身影變渺小 (13)

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>唱歌學日文｜介面預想圖</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#222;--panel:#2f2f2f;--btn:#1b1c1d;--on:#ffeb3b;--zh:#7ccf5f;--dim:#7f8e91;--head:#5379b5;--red:#e0492f;
+--jp:"M PLUS 2","Noto Sans JP","Meiryo","Yu Gothic",sans-serif;--tc:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+body{background:var(--bg);color:#fafafa;font-family:var(--tc);font-size:18px;line-height:1.4}
+section{width:1000px;margin:0 auto;padding:26px 30px 30px}
+h2{font-size:22px;font-weight:700;margin-bottom:4px}.note{color:#b9b9b9;font-size:16px;margin-bottom:16px}
+svg{display:block}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+.player .cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ctl{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:22px 0 0}
+.bar{height:5px;background:#6b6f78;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
+.ctl .row{display:flex;align-items:center;gap:20px;height:46px;padding:0 18px;font-size:17px;background:rgba(0,0,0,.78)}
+.sp{flex:1}
+.box{background:rgba(0,0,0,.86);border-radius:8px;padding:10px 24px}
+.top{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:600;white-space:nowrap}
+.bot{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.ln{display:inline-flex;gap:22px;font-family:var(--jp)}
+.wd{display:inline-flex;gap:3px}
+.k{display:inline-flex;flex-direction:column;align-items:center;min-width:1.12em}
+.k b{font-weight:500;line-height:1.25}.k i{font-style:normal;font-size:.56em;line-height:1.35;color:#ffd98a;font-family:"Segoe UI",sans-serif;letter-spacing:.01em}
+.col .k i{color:#fff}.col .k i u{text-decoration:none;color:#ff8d84}.col .k i s{text-decoration:none;color:#7cc4ff}
+.dimm .k b,.dimm .k i,.dimm .k i u,.dimm .k i s{color:#77858a}
+.pad{background:#fff;display:flex;justify-content:space-between;padding:12px 18px;border-radius:0 0 6px 6px}
+.g{display:grid;gap:2px}.g3{grid-template-columns:repeat(4,86px)}
+.bt{height:56px;background:var(--btn);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;font-size:22px;font-weight:700;border-radius:4px}
+.bt.on{color:var(--on);background:#000}.car{display:inline-block;flex:none;width:0;height:0;border:7px solid transparent;border-top:9px solid currentColor;border-bottom:0}
+.gl{grid-template-columns:112px 112px;column-gap:9px}.gr{grid-template-columns:112px}
+.opt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.pill{background:#383838;border-radius:30px;height:46px;display:flex;align-items:center;font-size:17px;font-weight:600;padding:0 6px}
+.pill span{padding:0 13px;height:34px;display:flex;align-items:center;border-radius:20px}.pill .s{background:#fff;color:#222;font-weight:500}
+.new{outline:2px solid #ff9b3d;outline-offset:3px;position:relative}
+.new:after{content:"新增";position:absolute;top:-17px;right:-10px;background:#ff9b3d;color:#1b1200;font-size:13px;font-weight:700;border-radius:4px;padding:0 6px;line-height:20px}
+.tabs{display:flex;background:#6c757d;border-radius:5px;overflow:hidden;width:max-content;margin:18px auto 6px;font-size:17px}
+.tabs span{padding:9px 20px}.tabs .a{color:var(--on)}
+.li{display:flex;gap:18px;align-items:center;padding:14px 12px;border-bottom:1px solid #3c3c3c}
+.li.cur{background:#3a3a2a;border-radius:8px}
+.no{width:50px;height:50px;border-radius:50%;background:#5b5bb5;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex:none}
+.cur .no{background:var(--on);color:#222}
+.tx{flex:1}.tx .ln{font-size:23px;gap:14px}.zh{color:var(--zh);font-size:20px;margin-top:4px}.or{font-family:var(--jp);color:#cfcfcf;font-size:19px;margin-bottom:3px}
+.tm{color:#a9a9a9;font-size:16px;font-variant-numeric:tabular-nums}
+.menu{position:absolute;right:46px;top:44px;background:#fff;color:#222;border-radius:6px;box-shadow:0 6px 24px #0009;padding:7px 0;z-index:5;font-size:18px}
+.menu div{display:flex;gap:12px;align-items:center;padding:9px 24px 9px 16px}
+.sep{background:#000;padding:18px;text-align:center}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding-bottom:40px}
+.dlg{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:640px;background:#fff;color:#333;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px #000}
+.dlg h3{background:var(--head);color:#fff;font-size:22px;font-weight:500;padding:17px 24px;display:flex;justify-content:space-between}
+.sel{display:flex;border:1px solid #cfd4da;border-radius:5px;margin:20px 24px;height:52px;align-items:center}
+.sel b{background:#e9ecef;height:100%;display:flex;align-items:center;padding:0 18px;font-weight:500;border-right:1px solid #cfd4da}.sel span{flex:1;padding:0 16px}
+.sel .car{margin-right:16px;color:#444}
+.ft{background:#f2f2f2;display:flex;justify-content:flex-end;gap:10px;padding:14px 20px}.ft span{padding:10px 18px;border-radius:5px;color:#fff;background:#6c757d}.ft .p{background:#3f48a8}
+.wave{background:#141414;border-radius:8px;padding:0;position:relative;overflow:hidden}
+.btn2{background:#3a3a3a;border-radius:6px;padding:8px 13px;font-size:17px;font-weight:600;white-space:nowrap}
+.btn2.y{background:var(--on);color:#222}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:18px}td{padding:11px 8px;border-bottom:1px solid #3c3c3c;vertical-align:middle}
+tr.cur td{background:#3a3a2a}.jl{font-family:var(--jp)}
+</style></head><body><div id="app"></div>
+<script>
+const PEAKS=[0.25, 0.28, 0.3, 0.36, 0.28, 0.3, 0.26, 0.29, 0.34, 0.31, 0.29, 0.26, 0.25, 0.26, 0.21, 0.19, 0.25, 0.24, 0.25, 0.29, 0.25, 0.31, 0.42, 0.33, 0.32, 0.14, 0.24, 0.35, 0.35, 0.37, 0.31, 0.3, 0.28, 0.3, 0.33, 0.31, 0.33, 0.27, 0.23, 0.33, 0.29, 0.34, 0.28, 0.25, 0.28, 0.19, 0.23, 0.24, 0.21, 0.21, 0.13, 0.14, 0.24, 0.27, 0.29, 0.24, 0.19, 0.3, 0.36, 0.33, 0.35, 0.34, 0.29, 0.39, 0.3, 0.34, 0.35, 0.32, 0.19, 0.21, 0.3, 0.21, 0.16, 0.19, 0.22, 0.25, 0.26, 0.27, 0.22, 0.22, 0.27, 0.24, 0.23, 0.29, 0.21, 0.21, 0.24, 0.24, 0.17, 0.16, 0.2, 0.17, 0.12, 0.17, 0.17, 0.16, 0.29, 0.24, 0.28, 0.26, 0.25, 0.34, 0.38, 0.3, 0.41, 0.4, 0.34, 0.29, 0.28, 0.28, 0.24, 0.21, 0.16, 0.21, 0.24, 0.21, 0.18, 0.21, 0.26, 0.28, 0.27, 0.28, 0.33, 0.38, 0.32, 0.25, 0.18, 0.23, 0.27, 0.23, 0.22, 0.28, 0.27, 0.28, 0.26, 0.26, 0.17, 0.25, 0.3, 0.24, 0.26, 0.33, 0.29, 0.28, 0.24, 0.27, 0.29, 0.26, 0.36, 0.41, 0.37, 0.35, 0.33, 0.27, 0.21, 0.22, 0.24, 0.27, 0.33, 0.37, 0.31, 0.23, 0.3, 0.31, 0.32, 0.27, 0.23, 0.24, 0.26, 0.27, 0.21, 0.24, 0.25, 0.33, 0.34, 0.27, 0.28, 0.27, 0.23, 0.19, 0.19, 0.17, 0.17, 0.27, 0.21, 0.26, 0.31, 0.31, 0.35, 0.51, 0.31, 0.22, 0.27, 0.49, 0.7, 0.43, 0.4, 0.5, 0.46, 0.59, 0.65, 0.63, 0.46, 0.43, 0.43, 0.51, 0.46, 0.53, 0.52, 0.4, 0.55, 0.53, 0.51, 0.42, 0.35, 0.51, 0.47, 0.29, 0.37, 0.32, 0.52, 0.53, 0.39, 0.52, 0.49, 0.43, 0.63, 0.56, 0.46, 0.57, 0.58, 0.72, 0.65, 0.48, 0.39, 0.35, 0.49, 0.39, 0.29, 0.36, 0.35, 0.5, 0.39, 0.38, 0.34, 0.37, 0.52, 0.51, 0.44, 0.4, 0.29, 0.49, 0.45, 0.41, 0.41, 0.34, 0.33, 0.39, 0.22, 0.35, 0.38, 0.36, 0.59, 0.44, 0.53, 0.41, 0.36, 0.7, 0.56, 0.38, 0.43, 0.57, 0.72, 0.55, 0.48, 0.48, 0.43, 0.48, 0.47, 0.32, 0.52, 0.49, 0.48, 0.53, 0.5, 0.43, 0.38, 0.39, 0.55, 0.53, 0.45, 0.43, 0.34, 0.66, 0.49, 0.39, 0.38, 0.33, 0.43, 0.37, 0.31, 0.34, 0.32, 0.51, 0.49, 0.45, 0.67, 0.65, 0.83, 0.97, 0.64, 0.66, 0.56, 0.58, 0.9, 0.86, 0.72, 0.67, 0.7, 0.76, 0.74, 0.61, 0.73, 0.76, 0.98, 1.0, 0.72, 0.56, 0.61, 0.74, 0.79, 0.85, 0.77, 0.8, 0.89, 0.67, 0.66, 0.71, 0.53, 0.6, 0.54, 0.43, 0.5, 0.45, 0.46, 0.54, 0.43, 0.9, 0.78, 0.47, 0.98, 0.62];
+const L=[
+["見覚えのある レインコート","み.mi お.o ぼ.bo え.e の.no|あ.a る.ru|れ.re い.i ん.n こ.ko ー.ー と.to","眼簾熟悉的雨衣外套 映入眼中",30.0,37.2],
+["黄昏の駅で 胸が震えた","た.ta そ.so が.ga れ.re の.no|え.e き.ki で.de|む.mu ね.ne が.ga|ふ.fu る.ru え.e た.ta","在這個黃昏車站裡 心扉猛烈顫抖著",40.2,47.8],
+["はやい足どり まぎれもなく","は.ha や.ya い.i|あ.a し.shi ど.do り.ri|ま.ma ぎ.gi れ.re も.mo な.na く.ku","那匆忙急促的步伐 毫無疑問確定是他",51.2,58.1],
+["昔愛してた あの人なのね","む.mu か.ka し.shi|あ.a い.i し.shi て.te た.ta|あ.a の.no|ひ.hi と.to な.na の.no ね.ne","正是昔日裡曾經深愛 的那個人沒有錯呢",58.5,69.3]];
+const col=r=>/^[aiueo]$/.test(r)?`<u>${r}</u>`:r.replace(/^([^aiueo]+)([aiueo]?)$/,(m,a,b)=>a==='ー'||!b?a:`<s>${a}</s><u>${b}</u>`);
+const ln=(i,c)=>`<div class="ln ${c||''}">`+L[i][1].split('|').map(w=>'<span class="wd">'+w.split(' ').map(x=>{const[a,b]=x.split('.');return `<span class="k"><b>${a}</b><i>${/col/.test(c||'')?col(b):b}</i></span>`}).join('')+'</span>').join('')+'</div>';
+const S=(p,s=32)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const O='<circle cx="12" cy="12" r="9.3"/>';
+const I={one:O+'<path d="M10.4 9l2-1.3V16.3"/>',l:O+'<path d="M16.5 12H7.5M11 8.4L7.5 12l3.500 3.600"/>',u:O+'<path d="M12 16.500V7.500M8.400 11L12 7.500l3.600 3.500"/>',r:O+'<path d="M7.500 12h9M13 8.400l3.500 3.600-3.500 3.600"/>',
+rep:'<path d="M3 12V10a4 4 0 0 1 4-4h13M17 3l3 3-3 3M21 12v2a4 4 0 0 1-4 4H4M7 21l-3-3 3-3"/>',mic:'<rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M9 21h6"/>',
+foc:'<circle cx="12" cy="12" r="7.500"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',gau:'<path d="M4.500 18.500a9.300 9.300 0 1 1 15 0zM12 14l4-5"/><path d="M12 5.500v1.500M6 9l1 .8M4.800 14h1.300M19.200 14h-1.300"/>',
+full:'<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',play:'<path d="M7 4.500v15l12-7.500z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+loop:'<path d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/>',dots:'<circle cx="12" cy="5" r="1.300" fill="currentColor"/><circle cx="12" cy="12" r="1.300" fill="currentColor"/><circle cx="12" cy="19" r="1.300" fill="currentColor"/>'};
+const B=(i,on,n)=>`<div class="bt ${on?'on':''} ${n||''}">${S(I[i])}</div>`,C='<em class="car"></em>';
+const ctl=(p,t)=>`<div class="ctl"><div class="bar"><i style="width:${p}%"></i></div><div class="row">${S(I.pause,26)}${S(I.vol,26)}<span>${t} / 5:00</span><span class="sp"></span><span>0.75x</span><span style="color:var(--on)">${S(I.loop,26)}</span></div></div>`;
+const pad=(o={})=>`<div class="pad"><div class="g gl"><div class="bt on">あ ${C}</div><div class="bt on new">abc ${C}</div><div class="bt on">中 ${C}</div></div>
+<div class="g g3">${B('one')}${B('l')}${B('u')}${B('r')}${B('rep',o.rep)}${B('mic',o.mic)}${B('foc',o.foc)}</div><div class="g gr"><div class="bt">${S(I.gau)} ${C}</div>${B('full')}</div></div>`;
+const opt=(sep)=>`<div class="opt"><div class="pill"><span>−</span><span>0</span><span>＋</span></div><div class="pill"><span>按鈕提示</span></div><div class="pill"><span class="${sep?'':'s'}">字幕式</span><span class="${sep?'s':''}">分離式</span></div><div class="pill"><span class="s">16:9</span><span>21:9</span></div><div class="pill new"><span>歌曲：駅（車站）&nbsp;${C}</span></div></div>`;
+const cv='<img class="cv" src="封面_駅.jpg">';
+const F={
+1:`<h2>圖 1　主畫面（字幕式）</h2><p class="note">中文在上、假名與羅馬拼音在下，逐字對齊。橘框是參考網站沒有、為你新增的按鈕。</p>
+<div class="player">${cv}<div class="box top">${L[0][2]}</div><div class="box bot" style="font-size:38px">${ln(0)}</div>${ctl(11,'0:33')}</div>${pad()}${opt()}`,
+2:`<h2>圖 2　認真模式＋練唱模式</h2><p class="note">黑底大字，只看歌詞。白色是正在唱的這句，灰色是下一句。羅馬拼音可依你的五十音圖上色：<span style="color:#ff8d84">母音紅</span>、<span style="color:#7cc4ff">子音藍</span>。</p>
+<div class="player"><div class="center"><div style="font-size:44px">${ln(2,'col')}</div><div style="color:var(--zh);font-size:32px;font-weight:600">${L[2][2]}</div><div style="font-size:33px;margin-top:10px">${ln(3,'dimm')}</div></div>${ctl(18,'0:54')}</div>${pad({mic:1,foc:1})}`,
+3:`<h2>圖 3　分離式＋歌詞清單</h2><p class="note">字幕獨立在封面下方。下面的清單會跟著歌曲捲動，點任一句就能播放或重覆那一句。</p>
+<div class="player" style="aspect-ratio:21/9">${cv}${ctl(14,'0:43')}</div><div class="sep"><div style="font-size:34px">${ln(1)}</div><div style="font-size:26px;font-weight:600;margin-top:8px">${L[1][2]}</div></div>${pad()}
+<div class="tabs"><span class="a">歌詞跟隨</span><span class="a">漢字原文</span><span class="a">羅馬拼音</span><span class="a">中文翻譯</span><span>校正時間</span></div>
+${[0,1,2].map(i=>`<div class="li ${i==1?'cur':''}" style="position:relative"><div class="no">${i+1}</div><div class="tx"><div class="or">${L[i][0]}</div>${ln(i)}<div class="zh">${L[i][2]}</div></div><div class="tm">0:${Math.floor(L[i][3])}</div>${S(I.dots,28)}${i==1?`<div class="menu"><div>${S(I.rep,22)}重覆這句</div><div>${S(I.play,22)}播放這句</div><div>${S(I.pause,22)}暫停</div></div>`:''}</div>`).join('')}`,
+4:`<h2>圖 4　AB 段循環設定（一句一句重複練）</h2><p class="note">按「重複播放」後跳出。A、B 選同一句就是單句重複，選不同句就是整段重複。</p>
+<div class="player">${cv}<div style="position:absolute;inset:0;background:#000b"></div><div class="dlg"><h3><span>AB 段循環設定</span><span>✕</span></h3><div class="sel"><b>開始 (A)</b><span class="jl">(3) ${L[2][0]}</span>${C}</div><div class="sel"><b>結束 (B)</b><span class="jl">(4) ${L[3][0]}</span>${C}</div><div class="ft"><span class="p">確定</span><span>清除循環設定</span><span>關閉</span></div></div></div>${pad({rep:1})}`,
+5:(()=>{const W=940,T=44,x=t=>(t-28)/T*W;return `<h2>圖 5　校正時間（新增功能）</h2><p class="note">AI 抓的時間點不準時，在這裡修。拖曳聲波上的黃線，或邊聽邊按空白鍵標記「這句開始」。</p>
+<div class="wave"><svg width="${W}" height="190" viewBox="0 0 ${W} 190">${L.map((l,i)=>`<rect x="${x(l[3])}" y="0" width="${x(l[4])-x(l[3])}" height="190" fill="${i==1?'#ffeb3b':'#7cc4ff'}" opacity="${i==1?.16:.08}"/>`).join('')}
+${PEAKS.map((p,i)=>`<rect x="${(i*W/PEAKS.length).toFixed(1)}" y="${(104-p*72).toFixed(1)}" width="1.700" height="${(p*144+1).toFixed(1)}" fill="#8b98a5"/>`).join('')}
+${L.map((l,i)=>`<line x1="${x(l[3])}" x2="${x(l[3])}" y1="0" y2="190" stroke="#ffeb3b" stroke-width="${i==1?4:2}"/><text x="${x(l[3])+8}" y="22" fill="#ffeb3b" font-size="17" font-weight="700">${i+1}</text>`).join('')}
+<line x1="${x(42.6)}" x2="${x(42.6)}" y1="0" y2="190" stroke="#e0492f" stroke-width="2"/></svg></div>
+<div style="display:flex;gap:10px;margin-top:14px;align-items:center"><span class="btn2">${S(I.play,20)}</span><span class="btn2 y">空白鍵：這句開始</span><span class="btn2">試聽這句</span><span class="sp"></span><span class="btn2">還原 AI 結果</span><span class="btn2 y">儲存字幕檔</span></div>
+<table>${L.map((l,i)=>`<tr class="${i==1?'cur':''}"><td style="width:44px;text-align:center;font-weight:700">${i+1}</td><td class="jl">${l[0]}</td><td class="tm" style="font-size:18px;color:#fff;white-space:nowrap">0:${l[3].toFixed(1).padStart(4,'0')} → ${Math.floor(l[4]/60)}:${(l[4]%60).toFixed(1).padStart(4,'0')}</td><td style="white-space:nowrap;text-align:right"><span class="btn2">−0.1 秒</span> <span class="btn2">＋0.1 秒</span></td></tr>`).join('')}</table>`})()};
+const q=new URLSearchParams(location.search).get('f');
+app.innerHTML=(q?[q]:Object.keys(F)).map(k=>`<section id="f${k}">${F[k]}</section>`).join('');
+</script></body></html>

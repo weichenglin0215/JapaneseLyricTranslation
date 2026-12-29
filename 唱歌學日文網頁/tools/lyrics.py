@@ -4,12 +4,15 @@
   1. 把假名與羅馬拼音逐字配對（み→mi、お→o …）
   2. 替漢字原文算出上方要標的假名
 """
-import json, os, re
+import hashlib, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB = os.path.join(ROOT, '唱歌學日文網頁')
 PATCH_FILE = os.path.join(WEB, 'tools', '歌詞補正.json')
 AUDIO_EXT = ('.m4a', '.mp3', '.wav', '.flac', '.ogg')
+PARTS = {'人聲': '_人聲.mp3', '伴奏': '_伴奏.mp3', '主唱': '_主唱.mp3', '和聲伴奏': '_和聲伴奏.mp3'}      # 分離後存在歌曲旁邊的檔案
+MIXES = {'主唱50%': '_主唱50.mp3', '主唱25%': '_主唱25.mp3'}      # 主唱變小聲的版本，放在 歌曲資料/混音，歌手資料夾才不會太亂
+LEAD = ('主唱', '和聲伴奏', *MIXES)                              # 要多一個模型，把主唱和和聲分開才做得出來
 
 # ---------- 假名讀音表 ----------
 READ = {}
@@ -151,6 +154,16 @@ def pair(kana, roma):
     return [w for w in words if w]
 
 
+def words(l):
+    """一句歌詞切成畫面上一格一格的字：[[ [假名, 拼音], … ](一個詞), …]。配不起來時整行當一格。"""
+    return (pair(l['k'], l['r']) if l['k'] else None) or [[[l['k'] or l['o'], l['r'] if l['r'] != l['k'] else '']]]
+
+
+def units(l):
+    """同上，但不分詞。逐字時間就是照這個順序存。"""
+    return [u for w in words(l) for u in w]
+
+
 def furigana(orig, kana):
     """回傳 [[文字, 上方假名或空字串], …]；推不出來時回傳 None。"""
     target = re.sub(r'[^ぁ-ゖー]', '', hira(kana))
@@ -173,6 +186,7 @@ def furigana(orig, kana):
 
 # ---------- 讀歌詞檔 ----------
 COUNT = re.compile(r'\s*[(（]\d+[)）][\d)）\s]*$')
+HEADING = re.compile(r'^日文歌詞[+＋].*[：:][ \t]*$', re.M)
 ROMA = re.compile(r"^[A-Za-z0-9'’ー\-\s,.!?…・~〜～、。！？「」()（）&]+$")
 
 
@@ -196,6 +210,7 @@ def read_lyrics(path, patch=None):
     head = (patch or {}).get('開頭加入', [])
     if head and not text.lstrip().startswith(head[0].split('\n')[0]):
         text = '\n\n'.join(head) + '\n\n' + text
+    text = HEADING.split(text)[-1]                       # 有些檔前面多一段純日文歌詞，從「日文歌詞+…：」標題之後才開始讀
     extra = (patch or {}).get('補假名', {})
     lines, notes = [], []
     blocks = [[x.strip() for x in b.split('\n') if x.strip()] for b in re.split(r'\n\s*\n', text.strip())]
@@ -243,11 +258,46 @@ def find_songs():
                 used.add(audio)
                 title = stem[len(artist) + 1:] if stem.startswith(artist + '_') else stem
                 songs.append({'artist': artist, 'stem': stem, 'title': title, 'dir': d, 'audio': os.path.join(d, audio),
-                              'lyrics': os.path.join(d, n), 'srt': os.path.join(d, stem + '_字幕.srt')})
+                              'lyrics': os.path.join(d, n), 'srt': os.path.join(d, stem + '_字幕.srt'),
+                              'chars': os.path.join(d, stem + '_逐字.json')})
             else:
                 lonely.append('有歌詞沒有音檔：%s/%s' % (artist, n))
-        lonely += ['有音檔沒有歌詞：%s/%s' % (artist, n) for n in names if n.lower().endswith(AUDIO_EXT) and n not in used]
+        lonely += ['有音檔沒有歌詞：%s/%s' % (artist, n) for n in names
+                   if n.lower().endswith(AUDIO_EXT) and not n.endswith(tuple(PARTS.values())) and n not in used]
     return songs, lonely
+
+
+# ---------- 人聲與伴奏檔 ----------
+def tag(s):
+    """音檔內容的代碼，用來知道音檔有沒有換過。"""
+    with open(s['audio'], 'rb') as f:
+        return hashlib.md5(f.read()).hexdigest()[:8]
+
+
+def part_path(s, kind):
+    return os.path.join(WEB, '歌曲資料', '混音', s['stem'] + MIXES[kind]) if kind in MIXES else os.path.join(s['dir'], s['stem'] + PARTS[kind])
+
+
+def part_mark(t):
+    """寫在分離出來的檔案標籤裡的記號：這個檔是從哪個音檔分離出來的。"""
+    return 'separated-from-' + t
+
+
+def parts_todo(s):
+    """還沒有、或音檔換過要重做的項目。沒有記號的檔是使用者自己放的，直接拿來用，不會蓋掉。"""
+    out, t = [], None
+    for kind in (*PARTS, *MIXES):
+        p = part_path(s, kind)
+        if os.path.exists(p):
+            with open(p, 'rb') as f:
+                head = f.read(4096)
+            if b'separated-from-' not in head:
+                continue
+            t = t or tag(s)
+            if part_mark(t).encode() in head:
+                continue
+        out.append(kind)
+    return out
 
 
 # ---------- 字幕檔 ----------
@@ -270,4 +320,35 @@ def read_srt(path):
     for m in re.finditer(r'(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)', text):
         g = [int(x) for x in m.groups()]
         out.append((g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000, g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000))
+    return out
+
+
+# ---------- 逐字時間檔 ----------
+CHARS_NOTE = '每個字開口的時間，數字是「距離這句開始幾秒」。這句的開始時間以 _字幕.srt 為準，所以改了開始時間，整句的字會一起移動。有第三個數字的，是手動改過的字，第三個數字是 AI 原本算的時間。'
+
+
+def write_chars(path, t, text, rows):
+    """text：每句的字；rows：每句 (現在的時間, AI 算的時間)，都是距離這句開始幾秒。一句一行，手動改過的字才多記 AI 的時間。"""
+    body = ',\n'.join('  ' + json.dumps([[c, v] if v == a else [c, v, a] for c, v, a in zip(cs, *row)], ensure_ascii=False, separators=(',', ':'))
+                      for cs, row in zip(text, rows))
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('{\n "說明": %s,\n "音檔": "%s",\n "句": [\n%s\n ]\n}\n' % (json.dumps(CHARS_NOTE, ensure_ascii=False), t, body))
+
+
+def read_chars(s, text, t):
+    """回傳每句 (現在的時間, AI 算的時間)；手動改過的字，兩個才會不同。沒有、音檔換過、或那一句的歌詞改過，就是 None。"""
+    if not os.path.exists(s['chars']):
+        return [None] * len(text)
+    with open(s['chars'], encoding='utf-8') as f:
+        d = json.load(f)
+    if d.get('音檔') != t:
+        return [None] * len(text)
+    rows = d['句']
+    # 歌詞中間加了一句或刪了一句時，後面的句子仍然認得出來
+    out, at = [], 0
+    for i, a in enumerate(text):
+        k = next((k for k in range(at, len(rows)) if [x[0] for x in rows[k]] == a), None) if len(rows) != len(text) else i
+        ok = k is not None and [x[0] for x in rows[k]] == a
+        out.append(([x[1] for x in rows[k]], [x[-1] for x in rows[k]]) if ok else None)
+        at = k + 1 if ok else at
     return out

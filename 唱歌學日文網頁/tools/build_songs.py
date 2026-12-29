@@ -2,6 +2,9 @@
 
 用法：python build_songs.py [歌手資料夾 …]
 後面有寫歌手資料夾時，只處理那幾個資料夾；不寫就是全部。
+
+      python build_songs.py --重新定位 <歌名> [<歌名> …]
+請 AI 重新算那幾首歌的時間，再更新網頁。使用者調過的句子和字會保留。歌名寫「全部」就是每一首。
 """
 import base64, hashlib, json, os, re, subprocess, sys
 from array import array
@@ -9,28 +12,119 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.stdout.reconfigure(encoding='utf-8')
-import lyrics as L
+import check, lyrics as L
 
 DATA = os.path.join(L.WEB, '歌曲資料')
 COVER, WAVE, AI = (os.path.join(DATA, x) for x in ('封面', '聲波', 'AI時間'))
 WAVE_RATE = 20                        # 每秒幾個聲波點
+REPORT = os.path.join(DATA, '字幕檢查結果.txt')
 CFG = os.path.join(L.WEB, 'tools', '設定.json')
 BOOK = os.path.join(DATA, '音檔紀錄.json')  # 記住每首歌上次用的是哪個音檔，換過才知道
 
 
-def need_ai(songs):
-    todo = [s['stem'] for s in songs if not os.path.exists(s['srt'])]
-    if not todo:
-        return
-    print('有 %d 首歌還沒有字幕檔，開始用 AI 分析（每首約 10～60 秒）：' % len(todo), flush=True)
+def pick_songs(songs, names):
+    """使用者打的歌名 → 歌。可以只打歌名（難破船），或「歌手_歌名」（中森明菜_難破船）。"""
+    out = []
+    for n in names:
+        hit = songs if n == '全部' else [s for s in songs if n in (s['stem'], s['title'])]
+        if not hit:
+            like = [s['stem'] for s in songs if n in s['stem']]
+            sys.exit('找不到「%s」這首歌。%s' % (n, '您是不是要找：' + '、'.join(like) if like else '請照歌手資料夾裡的檔名打，不用打副檔名。'))
+        if len(hit) > 1 and n != '全部':
+            sys.exit('「%s」有 %d 首，請連歌手一起打：%s' % (n, len(hit), '、'.join(s['stem'] for s in hit)))
+        out += [s for s in hit if s not in out]
+    return out
+
+
+def need_ai(songs, again=()):
+    """還沒有字幕檔的歌，和指定要重新定位的歌（again），請 AI 分析。"""
+    for todo, extra, text in (([s['stem'] for s in songs if not os.path.exists(s['srt'])], [], '有 %d 首歌還沒有字幕檔，開始用 AI 分析（每首約 10～60 秒）：'),
+                              ([s['stem'] for s in again if os.path.exists(s['srt'])], ['--重新定位'], '重新定位 %d 首歌（每首約 5 秒）：')):
+        if todo:
+            print(text % len(todo), flush=True)
+            run_ai(extra + todo)
+
+
+def run_ai(args):
     cfg = json.load(open(CFG, encoding='utf-8')) if os.path.exists(CFG) else {}
     py, model = cfg.get('AI用的Python', ''), cfg.get('Whisper模型', '')
     if not (os.path.exists(py) and os.path.exists(model)):
         print('  找不到 AI 工具，先略過。請檢查 tools/設定.json 裡的兩個路徑。')
         return
-    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'analyze.py'), model] + todo)
+    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'analyze.py'), model] + args)
     if r.returncode:
-        print('  AI 分析沒有完成，沒有字幕檔的歌會先略過。')
+        print('  AI 分析沒有完成。沒有字幕檔的歌會先略過，已經有的維持原樣。')
+
+
+def need_split(songs):
+    """主唱、和聲、音樂分開的檔案：還沒有的歌才分離。"""
+    cfg = json.load(open(CFG, encoding='utf-8')) if os.path.exists(CFG) else {}
+    py, home = cfg.get('AI用的Python', ''), cfg.get('人聲與對齊模型', '')
+    lead = os.path.isdir(os.path.join(home, 'karaoke'))    # 沒有分開主唱與和聲的模型，就只做人聲、伴奏
+    todo = [s['stem'] for s in songs if any(lead or k not in L.LEAD for k in L.parts_todo(s))]
+    if not todo:
+        return
+    if not (os.path.exists(py) and os.path.isdir(os.path.join(home, 'separation'))):
+        print('有 %d 首歌還沒有主唱、人聲、伴奏檔，但找不到人聲分離模型（路徑在 tools/設定.json），先略過。' % len(todo))
+        return
+    print('有 %d 首歌要分離主唱、和聲與音樂（每首約 20～30 秒）：' % len(todo), flush=True)
+    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'vocals.py'), home] + todo)
+    if r.returncode:
+        print('  人聲分離沒有完成，這些歌先只能播放原曲。')
+
+
+def need_chars(songs, patches):
+    """每個字的時間：還沒有逐字檔、或歌詞改過的歌才分析。已經有的句子不會動到。"""
+    todo = []
+    for s in songs:
+        lines = L.read_lyrics(s['lyrics'], patches.get(s['stem']))[0]
+        if len(lines) == len(L.read_srt(s['srt'])) and None in L.read_chars(s, [[u[0] for u in L.units(l)] for l in lines], L.tag(s)):
+            todo.append(s['stem'])
+    if not todo:
+        return
+    cfg = json.load(open(CFG, encoding='utf-8')) if os.path.exists(CFG) else {}
+    py, home = cfg.get('AI用的Python', ''), cfg.get('人聲與對齊模型', '')
+    if not (os.path.exists(py) and all(os.path.exists(os.path.join(home, x)) for x in ('separation', 'mms_fa'))):
+        print('有 %d 首歌還沒有逐字時間，但找不到對齊模型（路徑在 tools/設定.json），先略過，這些歌不會有移動圓點。' % len(todo))
+        return
+    print('有 %d 首歌要分析每個字的時間（每首約 2 秒）：' % len(todo), flush=True)
+    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'chars.py'), home] + todo)
+    if r.returncode:
+        print('  逐字分析沒有完成，這些歌先沒有移動圓點。')
+
+
+def need_check(songs, patches):
+    """還沒有請第二個 AI 檢查過的歌。剛分析完的已經檢查過了，這裡是補以前的。"""
+    cfg = json.load(open(CFG, encoding='utf-8')) if os.path.exists(CFG) else {}
+    py, home = cfg.get('AI用的Python', ''), cfg.get('人聲與對齊模型', '')
+    todo = [s['stem'] for s in songs if check.load(s, L.read_lyrics(s['lyrics'], patches.get(s['stem']))[0], L.tag(s)) is None]
+    if not todo:
+        return
+    if not (os.path.exists(py) and check.ready(home)):
+        print('有 %d 首歌還沒有用第二個 AI 檢查時間，但找不到檢查用的模型（路徑在 tools/設定.json），先略過。' % len(todo))
+        return
+    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'check.py'), home] + todo)
+    if r.returncode:
+        print('  檢查沒有完成，不影響字幕。')
+
+
+def clock(t):
+    return '%d:%04.1f' % (t // 60, t % 60)
+
+
+def report(notes, total):
+    """把檢查結果寫成一份看得懂的清單。notes：[(歌名, 第幾句, 開始時間, 歌詞, 結果, 差幾秒, 您調過嗎)]"""
+    off, lost = ([x for x in notes if x[4] == k] for k in ('偏', '？'))
+    row = lambda x: '%s　第 %d 句　%s　%s' % (x[0], x[1], clock(x[2]), x[3])
+    with open(REPORT, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('字幕檢查結果（執行「更新歌曲.bat」時自動更新，請勿手動修改）\n\n'
+                '第二個 AI（Qwen3）用不同的方法把每句再聽一次，和現在的字幕比。它只檢查，不會改時間。\n\n'
+                '檢查了 %d 句：%d 句相符，%d 句可能偏了，%d 句它聽不清楚。\n' % (total, total - len(notes), len(off), len(lost)))
+        f.write('\n\n一、可能偏了，請優先用網頁的「校正時間」聽一聽（%d 句）\n\n' % len(off))
+        f.writelines(row(x) + '　它認為應該%s %.1f 秒%s\n' % ('晚' if x[5] > 0 else '早', abs(x[5]), '（您調過）' if x[6] else '') for x in off)
+        f.write('\n\n二、它聽不清楚，無法判斷，不代表字幕有錯（%d 句）\n\n' % len(lost))
+        f.writelines(row(x) + '\n' for x in lost)
+    print('第二個 AI 檢查了 %d 句：%d 句相符，%d 句可能偏了，%d 句它聽不清楚。清單在 歌曲資料/字幕檢查結果.txt' % (total, total - len(notes), len(off), len(lost)))
 
 
 def md5(path):
@@ -96,10 +190,17 @@ def main():
     for d in (COVER, WAVE, AI):
         os.makedirs(d, exist_ok=True)
     songs, lonely = L.find_songs()
-    if sys.argv[1:]:
-        songs = [s for s in songs if s['artist'] in sys.argv[1:]]
-        lonely = [x for x in lonely if any('：%s/' % a in x.replace(os.sep, '/') for a in sys.argv[1:])]
-    need_ai(songs)
+    args, again = sys.argv[1:], []
+    if '--重新定位' in args:
+        k = args.index('--重新定位')
+        args, again = args[:k], pick_songs(songs, args[k + 1:])
+        if not again:
+            sys.exit('請在 --重新定位 後面寫歌名。')
+    if args:
+        songs = [s for s in songs if s['artist'] in args]
+        lonely = [x for x in lonely if any('：%s/' % a in x.replace(os.sep, '/') for a in args)]
+    need_ai(songs, again)
+    need_split(songs)
     patches, out, warn = L.load_patches(), [], []
     book = {}
     if os.path.exists(BOOK):
@@ -111,6 +212,9 @@ def main():
     book.update({k: v[4] for k, v in made.items()})
     with open(BOOK, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(book, f, ensure_ascii=False, indent=1)
+    need_chars([s for s in ready if not made[s['stem']][3]], patches)      # 字幕還配合舊音檔的歌，先不分析
+    need_check([s for s in ready if not made[s['stem']][3]], patches)
+    doubts, checked = [], 0
     for s in songs:
         lines, notes = L.read_lyrics(s['lyrics'], patches.get(s['stem']))
         warn += ['%s：%s' % (s['stem'], x) for x in notes]
@@ -127,25 +231,40 @@ def main():
         ai_path = os.path.join(AI, s['stem'] + '.json')
         ai = json.load(open(ai_path, encoding='utf-8')) if os.path.exists(ai_path) else []
         ai = ai if len(ai) == len(lines) else []
-        rows = []
+        tag = L.tag(s)
+        rows, chars = [], L.read_chars(s, [[u[0] for u in L.units(l)] for l in lines], tag)
+        looks = check.load(s, lines, tag)
+        second = check.tell(looks, times, chars) if looks else [None] * len(lines)
+        checked += sum(x is not None for x in second)
         for i, (l, (a, b)) in enumerate(zip(lines, times)):
-            words = L.pair(l['k'], l['r']) if l['k'] else None
-            if words is None:                              # 配不起來：整行顯示，不逐字
-                words = [[[l['k'] or l['o'], l['r'] if l['r'] != l['k'] else '']]]
-                if l['r'] != l['k']:
-                    warn.append('%s 第 %d 句：假名與拼音對不上' % (s['stem'], i + 1))
+            words = L.words(l)
+            if l['r'] != l['k'] and L.pair(l['k'], l['r']) is None:       # 配不起來：整行顯示，不逐字
+                warn.append('%s 第 %d 句：假名與拼音對不上' % (s['stem'], i + 1))
             fur = L.furigana(l['o'], l['k']) or [[l['o'], '']]
             row = {'s': a, 'e': b, 'o': fur, 'k': words, 'z': l['z']}
             if ai:
                 row['a'] = ai[i]
+            if chars[i]:
+                row['c'], ca = chars[i]
+                if ca != row['c']:                         # 這句有手動改過的字：網頁上可以還原成 AI 的時間
+                    row['ca'] = ca
+            if second[i] and second[i][0] != '同':
+                mine = bool(ai) and max(abs(ai[i][0] - a), abs(ai[i][1] - b)) > 0.02 or 'ca' in row
+                doubts.append((s['stem'], i + 1, a, l['o'], *second[i], mine))
+                if second[i][0] == '偏':
+                    row['q'] = second[i][1]                # 第二個 AI 認為差幾秒，網頁上會標出來
             rows.append(row)
-        out.append({'id': s['stem'], 'title': s['title'], 'artist': s['artist'], 'audio': url(s['audio']),
-                    'cover': url(c) if c else '', 'srt': os.path.basename(s['srt']), 'dur': dur, 'rate': WAVE_RATE, 'wave': wv, 'lines': rows})
+        left = L.parts_todo(s)                             # 音檔換過、還沒重新分離的，不能拿舊的來播
+        part = {k: '' if n in left else url(L.part_path(s, n)) for k, n in (('voice', '人聲'), ('music', '伴奏'), ('lead', '主唱'), ('back', '和聲伴奏'), ('half', '主唱50%'), ('quarter', '主唱25%'))}
+        out.append({'id': s['stem'], 'title': s['title'], 'artist': s['artist'], 'audio': url(s['audio']), **part,
+                    'cover': url(c) if c else '', 'srt': os.path.basename(s['srt']), 'chars': os.path.basename(s['chars']), 'tag': tag, 'dur': dur, 'rate': WAVE_RATE, 'wave': wv, 'lines': rows})
     with open(os.path.join(DATA, 'songs.js'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// 這個檔案由「更新歌曲.bat」自動產生，請勿手動修改\nwindow.SONGS=[\n')
+        f.write('// 這個檔案由「更新歌曲.bat」自動產生，請勿手動修改\nwindow.CHARS_NOTE=%s;\nwindow.SONGS=[\n' % json.dumps(L.CHARS_NOTE, ensure_ascii=False))
         f.write(',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in out))
         f.write('\n];\n')
     print('完成：網頁裡有 %d 首歌、%d 句歌詞。' % (len(out), sum(len(x['lines']) for x in out)))
+    if checked and not args:                               # 只處理部分歌手時，不要蓋掉整份清單
+        report(doubts, checked)
     for x in warn:
         print('  注意 ', x)
     for x in lonely:

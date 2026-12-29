@@ -54,6 +54,10 @@ input[type=range]{width:90px;accent-color:#fff}
 .focus .cap.b{top:0;bottom:62px;justify-content:center;gap:20px}
 .focus .cap.t{display:none}.focus .box{background:none;padding:0}
 .focus .zhl{color:var(--zh)}
+/* 移動圓點 */
+.big1{position:relative}.dotted .big1,.dotted.focus .big1{padding-top:.36em}.dotted .big1.wrap .ln{row-gap:.3em}
+.ball{--d:max(.3em,10px);position:absolute;left:calc(var(--d)/-2);top:calc(.15em - var(--d));width:var(--d);height:var(--d);border-radius:50%;background:#ff5a45;box-shadow:0 0 0 .035em #fff;will-change:transform}
+.k.sung b,.q.sung,.c.sung{color:#5cc8ff}
 .sep{background:#000;padding:16px 12px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:138px}
 .split .sep{display:flex}.split .cap{display:none}.split.sing .sep{min-height:206px}
 
@@ -83,8 +87,9 @@ input[type=range]{width:90px;accent-color:#fff}
 /* 選單與對話框 */
 .menu{position:fixed;background:#fff;color:#222;border-radius:6px;box-shadow:0 6px 24px #0009;padding:7px 0;z-index:50;font-size:18px;max-height:70vh;overflow:auto;min-width:150px}
 .menu button{display:flex;gap:12px;align-items:center;padding:9px 24px 9px 16px;width:100%;text-align:left}
-.menu button:hover,.menu button:focus-visible{background:#e8eefb}
+.menu button:hover,.menu button:focus-visible{background:#e8eefb}.menu button:disabled{color:#aaa;background:none;cursor:default}
 .menu .ck::before{content:"";width:20px;flex:none}.menu .ck.v::before{content:"✓";font-weight:700;color:#3f48a8}
+.menu.tight{max-height:calc(100vh - 16px)}.menu.tight button{padding-top:4px;padding-bottom:4px}      /* 速度有 19 種，行距小一點才能一次看完 */
 .menu h4{font-size:15px;color:#666;padding:10px 16px 3px}
 dialog{margin:auto;width:min(640px,94vw);background:#fff;color:#333;border:0;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px #000}
 dialog::backdrop{background:#000b}
@@ -114,7 +119,8 @@ dialog h3 button{width:40px;height:40px;font-size:20px}
 .tools{display:flex;gap:10px;margin:14px 0;align-items:center;flex-wrap:wrap}
 .b2{background:#3a3a3a;border-radius:6px;padding:8px 13px;font-size:17px;font-weight:600;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .b2:hover{background:#4a4a4a}.b2.y{background:var(--on);color:#222}.b2.y:hover{background:#fff27a}.b2:disabled{opacity:.4;cursor:default}
-.hint{color:#c4c4c4;font-size:16px;margin-bottom:10px}
+.chips{height:176px;cursor:crosshair}.hint{color:#c4c4c4;font-size:16px;margin-bottom:10px}.hint.two{margin-top:14px}.hint.two b{color:#ffd98a}
+.ct{margin:10px 0 0;font-size:17px}.ct b{font:700 24px var(--jp);color:#ffeb3b;margin-right:10px}#cinfo{display:inline-flex;align-items:center;min-width:290px;font-variant-numeric:tabular-nums}.ct .done{font-size:17px}
 .tb{max-height:470px;overflow-y:auto;scrollbar-gutter:stable;position:relative}
 table{width:100%;border-collapse:collapse;font-size:18px}td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr{cursor:pointer}tr.cur td{background:#3a3a2a}
@@ -129,4 +135,4 @@ td.n{width:48px;text-align:center;font-weight:700}td.j{font-family:var(--jp)}td.
  .bt{height:30px;font-size:18px;gap:4px}.bt svg{width:28px;height:28px}.cap.b{bottom:64px}.list,.tb,.tools,.hint{padding:0 10px}.tabs button{padding:9px 11px}input[type=range]{display:none}
  .box{padding:5px 12px}.cap.t{top:8px}
 }
-@media (max-width:560px){.pill>button,.pill>span{padding:0 9px;gap:6px}.sl{display:none}.player{min-height:285px}.gl{grid-template-columns:54px}.gm{gap:2px}.gr{grid-template-columns:50px}.bt svg{width:26px;height:26px}.li{gap:10px}.no{width:40px;height:40px;font-size:17px}.tm{display:none}td.r{white-space:normal}}
+@media (max-width:560px){#tb .warn{white-space:normal;display:inline-block;min-width:5.4em}#cinfo{min-width:100%}.pill>button,.pill>span{padding:0 9px;gap:6px}.sl{display:none}.player{min-height:285px}.gl{grid-template-columns:52px 52px}.gl .bt{font-size:16px;gap:3px}.gl .car{border-width:7px 5px 0}.gm{gap:2px}.gr{grid-template-columns:50px}.bt svg{width:26px;height:26px}.li{gap:10px}.no{width:40px;height:40px;font-size:17px}.tm{display:none}td.r{white-space:normal}}

@@ -1,5 +1,5 @@
 もう 終わりだね 君が小さく見える
-もう おわりだね きみが ちいさく える
+もう おわりだね きみが ちいさく みえる
 mou o-wa-ri-da-ne ki-mi-ga chi-i-sa-ku mi-e-ru (15)
 已經要結束了呢 你的身影顯得有些渺小 (15)
 
@@ -108,6 +108,26 @@ a-i-shi-ta-no-wa ta-shi-ka-ni ki-mi-da-ke (13)
 so-no-ma-ma-no ki-mi-da-ke (9)
 最原本樣子的你 (9)
 
+さよなら さよなら
+さよなら さよなら
+sa-yo-na-ra sa-yo-na-ra (8)
+再見了 再見了 (8)
+
+さよなら もうすぐ外は白い冬
+さよなら もうすぐ そとは しろい ふゆ
+sa-yo-na-ra mou-su-gu so-to-wa shi-ro-i fu-yu (16)
+再見了 轉眼間外面將是一片銀白冬季 (16)
+
+愛したのはたしかに君だけ
+あいしたのは たしかに きみだけ
+a-i-shi-ta-no-wa ta-shi-ka-ni ki-mi-da-ke (13)
+我真心深愛過的 確實唯有你一人 (13)
+
+そのままの君だけ
+そのままの きみだけ
+so-no-ma-ma-no ki-mi-da-ke (9)
+最原本樣子的你 (9)
+
 外は今日も雨 やがて雪になって
 そとは きょうも あめ やがて ゆきに なって
 so-to-wa kyou-mo a-me ya-ga-te yu-ki-ni nat-te (15)
@@ -115,5 +135,10 @@ so-to-wa kyou-mo a-me ya-ga-te yu-ki-ni nat-te (15)
 
 僕らの心のなかに 降り積もるだろう
 ぼくらの こころの なかに ふりつもるだろう
-bo-ku-ra-no ko-ko-ro-no na-ka-de fu-ri-tsu-mo-ru-da-rou (18)
+bo-ku-ra-no ko-ko-ro-no na-ka-ni fu-ri-tsu-mo-ru-da-rou (18)
 在我們兩個人的心深處 層層堆積起來吧 (18)
+
+降り積もるだろう
+ふりつもるだろう
+fu-ri-tsu-mo-ru-da-rou (8)
+層層堆積起來吧 (7)

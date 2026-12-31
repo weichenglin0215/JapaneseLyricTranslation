@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.stdout.reconfigure(encoding='utf-8')
-import check, lyrics as L
+import check, lyrics as L, pitch
 
 DATA = os.path.join(L.WEB, '歌曲資料')
 COVER, WAVE, AI = (os.path.join(DATA, x) for x in ('封面', '聲波', 'AI時間'))
@@ -108,6 +108,22 @@ def need_check(songs, patches):
         print('  檢查沒有完成，不影響字幕。')
 
 
+def need_pitch(songs):
+    """主唱的音高（音階圖和打分數用）：還沒算過、或音檔換過的歌才算。"""
+    todo = [s['stem'] for s in songs if os.path.exists(L.part_path(s, '主唱')) and '主唱' not in L.parts_todo(s) and pitch.load(s, L.tag(s)) is None]
+    if not todo:
+        return
+    cfg = json.load(open(CFG, encoding='utf-8')) if os.path.exists(CFG) else {}
+    py = cfg.get('AI用的Python', '')
+    if not os.path.exists(py):
+        print('有 %d 首歌還沒有主唱的音高，但找不到 AI 工具（路徑在 tools/設定.json），先略過，這些歌沒有音階圖。' % len(todo))
+        return
+    print('有 %d 首歌要分析主唱的音高（每首約 7 秒）：' % len(todo), flush=True)
+    r = subprocess.run([py, '-I', '-B', '-W', 'ignore', os.path.join(L.WEB, 'tools', 'pitch.py')] + todo)
+    if r.returncode:
+        print('  音高分析沒有完成，這些歌先沒有音階圖。')
+
+
 def clock(t):
     return '%d:%04.1f' % (t // 60, t % 60)
 
@@ -140,7 +156,7 @@ def sound_md5(path):
 
 def prepare(s, old):
     """準備一首歌的封面與聲波。用內容比對音檔有沒有換過：換上的檔案日期可能更舊，看日期不可靠。
-    回傳 (封面, 長度, 聲波, 字幕時間是不是舊音檔的, 新紀錄)。"""
+    回傳 (封面, 長度, 聲波, 字幕時間是不是舊音檔的, 新紀錄, 網頁播放的原曲)。"""
     now = {'音檔': md5(s['audio']), '字幕': md5(s['srt']), '聲音': old.get('聲音', '')}
     redo = old.get('音檔') != now['音檔']
     if redo:
@@ -149,7 +165,23 @@ def prepare(s, old):
     now['字幕配合的聲音'] = old['字幕配合的聲音'] if old.get('字幕') == now['字幕'] else now['聲音']
     now['有封面'], c = cover(s, redo, old.get('有封面'))
     dur, wv = wave(s, redo)
-    return c, dur, wv, now['字幕配合的聲音'] != now['聲音'], now
+    now['長度標錯'], play = playable(s, redo, old.get('長度標錯'), dur)
+    return c, dur, wv, now['字幕配合的聲音'] != now['聲音'], now, play
+
+
+def playable(s, redo, wrong, dur):
+    """有的 MP3 標的長度和實際不同，瀏覽器跳著播會偏掉（試過差到 0.4 秒）。聲音原封不動另存一份、補上正確長度，給網頁播放。"""
+    if not s['audio'].lower().endswith('.mp3'):
+        return False, s['audio']
+    if redo or wrong is None:
+        r = subprocess.run(['ffprobe', '-v', 'quiet', '-show_entries', 'format=duration', '-of', 'csv=p=0', s['audio']], capture_output=True)
+        wrong = abs(float(r.stdout or dur) - dur) > 0.1
+    out = os.path.join(L.WEB, '歌曲資料', '混音', s['stem'] + '_原曲.mp3')
+    if wrong and (redo or not os.path.exists(out)):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', s['audio'], '-map', '0:a:0', '-c', 'copy', '-f', 'mp3', out + '.part'], check=True)
+        L.rename(out + '.part', out)
+    return wrong, out if wrong else s['audio']
 
 
 def cover(s, redo, had):
@@ -197,11 +229,14 @@ def main():
         if not again:
             sys.exit('請在 --重新定位 後面寫歌名。')
     if args:
+        wrong = [a for a in args if a not in {s['artist'] for s in songs}]
+        if wrong:                                          # 打錯時直接停下來，不然會把網頁資料清空
+            sys.exit('找不到歌手：%s。沒有更動任何檔案。' % '、'.join(wrong))
         songs = [s for s in songs if s['artist'] in args]
         lonely = [x for x in lonely if any('：%s/' % a in x.replace(os.sep, '/') for a in args)]
+    patches, out, warn = L.load_patches(), [], []
     need_ai(songs, again)
     need_split(songs)
-    patches, out, warn = L.load_patches(), [], []
     book = {}
     if os.path.exists(BOOK):
         with open(BOOK, encoding='utf-8') as f:
@@ -214,14 +249,18 @@ def main():
         json.dump(book, f, ensure_ascii=False, indent=1)
     need_chars([s for s in ready if not made[s['stem']][3]], patches)      # 字幕還配合舊音檔的歌，先不分析
     need_check([s for s in ready if not made[s['stem']][3]], patches)
+    need_pitch(ready)
     doubts, checked = [], 0
     for s in songs:
         lines, notes = L.read_lyrics(s['lyrics'], patches.get(s['stem']))
         warn += ['%s：%s' % (s['stem'], x) for x in notes]
+        way = patches.get(s['stem'], {}).get('實際唱法')
+        if way and len(L.read_lyrics(s['lyrics'])[0]) != way['原檔句數'] and not patches[s['stem']].get('只用前幾句'):
+            warn.append('%s：歌詞檔的句數改過，歌詞補正.json 裡的「實際唱法」（原檔句數 %d）沒有套用，請重寫或刪掉' % (s['stem'], way['原檔句數']))
         if not os.path.exists(s['srt']):
             warn.append('%s：沒有字幕檔，先不放進網頁' % s['stem'])
             continue
-        c, dur, wv, stale, _ = made[s['stem']]
+        c, dur, wv, stale, _, play = made[s['stem']]
         if stale:
             warn.append('%s：音檔換過了，字幕時間還是配合舊音檔的。把字幕檔移走再執行一次，就會重新分析。' % s['stem'])
         times = L.read_srt(s['srt'])
@@ -231,6 +270,8 @@ def main():
         ai_path = os.path.join(AI, s['stem'] + '.json')
         ai = json.load(open(ai_path, encoding='utf-8')) if os.path.exists(ai_path) else []
         ai = ai if len(ai) == len(lines) else []
+        if sum(x[2] < 0.5 for x in ai) > len(lines) * 0.6:
+            warn.append('%s：大部分的句子都對不上錄音，歌詞檔可能是別首歌' % s['stem'])
         tag = L.tag(s)
         rows, chars = [], L.read_chars(s, [[u[0] for u in L.units(l)] for l in lines], tag)
         looks = check.load(s, lines, tag)
@@ -240,7 +281,7 @@ def main():
             words = L.words(l)
             if l['r'] != l['k'] and L.pair(l['k'], l['r']) is None:       # 配不起來：整行顯示，不逐字
                 warn.append('%s 第 %d 句：假名與拼音對不上' % (s['stem'], i + 1))
-            fur = L.furigana(l['o'], l['k']) or [[l['o'], '']]
+            fur = l['k'] and L.furigana(l['o'], l['k']) or [[l['o'], '']]
             row = {'s': a, 'e': b, 'o': fur, 'k': words, 'z': l['z']}
             if ai:
                 row['a'] = ai[i]
@@ -256,8 +297,8 @@ def main():
             rows.append(row)
         left = L.parts_todo(s)                             # 音檔換過、還沒重新分離的，不能拿舊的來播
         part = {k: '' if n in left else url(L.part_path(s, n)) for k, n in (('voice', '人聲'), ('music', '伴奏'), ('lead', '主唱'), ('back', '和聲伴奏'), ('half', '主唱50%'), ('quarter', '主唱25%'))}
-        out.append({'id': s['stem'], 'title': s['title'], 'artist': s['artist'], 'audio': url(s['audio']), **part,
-                    'cover': url(c) if c else '', 'srt': os.path.basename(s['srt']), 'chars': os.path.basename(s['chars']), 'tag': tag, 'dur': dur, 'rate': WAVE_RATE, 'wave': wv, 'lines': rows})
+        out.append({'id': s['stem'], 'title': s['title'], 'artist': s['artist'], **({'lang': 'zh'} if s['lang'] == 'zh' else {}), 'audio': url(play), **part,
+                    'cover': url(c) if c else '', 'srt': os.path.basename(s['srt']), 'chars': os.path.basename(s['chars']), 'tag': tag, 'dur': dur, 'rate': WAVE_RATE, 'wave': wv, 'pitch': pitch.load(s, tag) or '', 'lines': rows})
     with open(os.path.join(DATA, 'songs.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('// 這個檔案由「更新歌曲.bat」自動產生，請勿手動修改\nwindow.CHARS_NOTE=%s;\nwindow.SONGS=[\n' % json.dumps(L.CHARS_NOTE, ensure_ascii=False))
         f.write(',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in out))

@@ -330,9 +330,9 @@ def snap(F, audio, env, lines, times):
     return out
 
 
-def hear(F, audio, spans):
+def hear(F, audio, spans, lang='ja'):
     """不提供歌詞，把每一段單獨切出來重新聽寫。用來檢查時間對不對。"""
-    opt = whisper.DecodingOptions(language='ja', without_timestamps=True, fp16=F.fp16, temperature=0, sample_len=60)
+    opt = whisper.DecodingOptions(language=lang, without_timestamps=True, fp16=F.fp16, temperature=0, sample_len=60)
     out = []
     for q in range(0, len(spans), 20):
         mels = [whisper.log_mel_spectrogram(whisper.pad_or_trim(torch.from_numpy(audio[int(max(0, a - .1) * SR):int((b + .15) * SR)].copy())),
@@ -342,7 +342,10 @@ def hear(F, audio, spans):
 
 
 def alike(l, heard):
-    """聽到的內容涵蓋這句歌詞的比例（0~1），漢字與假名取較高者。"""
+    """聽到的內容涵蓋這句歌詞的比例（0~1），漢字與假名取較高者。中文比發音。"""
+    if l.get('lang') == 'zh':
+        import zh
+        return zh.alike(l['o'], heard)
     h = norm(heard)
     def part(x):
         return sum(b.size for b in SequenceMatcher(None, x, h, False).get_matching_blocks()) / max(1, len(x))

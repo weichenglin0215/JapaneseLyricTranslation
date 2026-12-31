@@ -1,10 +1,11 @@
 """歌詞檔讀取與配對（只用 Python 內建功能）。
 
-把 *_混和歌詞.txt 讀成一句一句的資料，並且：
+日文歌：把 *_混和歌詞.txt 讀成一句一句的資料，並且
   1. 把假名與羅馬拼音逐字配對（み→mi、お→o …）
   2. 替漢字原文算出上方要標的假名
+中文歌：讀 歌手_歌名.txt，一行就是一句，只有繁體中文。
 """
-import hashlib, json, os, re
+import hashlib, json, os, re, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB = os.path.join(ROOT, '唱歌學日文網頁')
@@ -154,8 +155,28 @@ def pair(kana, roma):
     return [w for w in words if w]
 
 
+def zh_words(text):
+    """中文：一個字一格，英文和數字一個詞一格，標點跟著前一個字，空格分開成不同的詞。拼音是空的。"""
+    out = []
+    for part in text.split():
+        w, head = [], ''                                   # head：開頭的標點，跟著後面那個字
+        for m in re.finditer(r"[A-Za-z0-9][A-Za-z0-9'\-]*|.", part):
+            c = m.group()
+            if c[0].isalnum():
+                w.append([head + c, '']); head = ''
+            elif w:
+                w[-1][0] += c
+            else:
+                head += c
+        if w:
+            out.append(w)
+    return out
+
+
 def words(l):
     """一句歌詞切成畫面上一格一格的字：[[ [假名, 拼音], … ](一個詞), …]。配不起來時整行當一格。"""
+    if l.get('lang') == 'zh':
+        return zh_words(l['o'])
     return (pair(l['k'], l['r']) if l['k'] else None) or [[[l['k'] or l['o'], l['r'] if l['r'] != l['k'] else '']]]
 
 
@@ -207,6 +228,8 @@ def read_lyrics(path, patch=None):
         text = f.read().replace('\r\n', '\n')
     for old, new in (patch or {}).get('取代', []):
         text = text.replace(old, new)
+    if not path.endswith('混和歌詞.txt'):
+        return sung(read_zh(text), patch), []
     head = (patch or {}).get('開頭加入', [])
     if head and not text.lstrip().startswith(head[0].split('\n')[0]):
         text = '\n\n'.join(head) + '\n\n' + text
@@ -231,12 +254,41 @@ def read_lyrics(path, patch=None):
                 notes.append('看不懂的段落：' + ' / '.join(b))
             continue
         lines.append({'o': o, 'k': k, 'r': r, 'z': z})
+    return sung(lines, patch), notes
+
+
+def sung(lines, patch):
+    """照錄音裡實際唱的順序排。歌詞檔只寫一次、錄音裡重複唱的段落，寫在 歌詞補正.json：數字＝歌詞檔第幾句，文字＝另外加的一句。"""
     keep = (patch or {}).get('只用前幾句')
     lines = lines[:keep] if keep and len(lines) > keep else lines
-    sung = (patch or {}).get('實際唱法')                 # 錄音裡重複唱的段落：數字＝歌詞檔第幾句，文字＝另外加的一句
-    if sung and len(lines) == sung['原檔句數']:
-        lines = [dict(lines[x - 1]) if isinstance(x, int) else dict(zip('okrz', x.split('\n'))) for x in sung['順序']]
-    return lines, notes
+    way = (patch or {}).get('實際唱法')
+    if way and len(lines) == way['原檔句數']:
+        lines = [dict(lines[x - 1]) if isinstance(x, int) else zh_line(x) if lines[0].get('lang') else dict(zip('okrz', x.split('\n'))) for x in way['順序']]
+    return lines
+
+
+def zh_line(text):
+    return {'o': text, 'k': '', 'r': '', 'z': text, 'lang': 'zh'}
+
+
+def read_zh(text):
+    """中文歌詞：一行一句。重複記號（＃＊★●）、「歌名---歌手」的標題、間奏的 music、對唱的「張:」「莫:」都不是唱出來的，拿掉。"""
+    out = []
+    for x in text.split('\n'):
+        if re.search(r'-{3,}', x) or x.strip().lower() == 'music':
+            continue
+        x = re.sub(r'^\s*[一-龯]{1,3}[:：]', '', x)
+        x = ' '.join(re.sub(r'[\[\]【】#＃*＊★☆●○◎．\u3000]', ' ', x).split())
+        if any(c.isalnum() for c in x):
+            out.append(zh_line(x))
+    return out
+
+
+def is_zh(path):
+    """純中文的歌詞檔：有字，而且完全沒有假名。"""
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        text = f.read()
+    return any('一' <= c <= '龯' for c in text) and not any(is_kana(c) and c != 'ー' for c in text)
 
 
 def find_songs():
@@ -244,27 +296,31 @@ def find_songs():
     songs, lonely = [], []
     for artist in sorted(os.listdir(ROOT)):
         d = os.path.join(ROOT, artist)
-        if artist.startswith('.') or not os.path.isdir(d) or os.path.samefile(d, WEB):
+        if artist.startswith('.') or artist == '錄音' or not os.path.isdir(d) or os.path.samefile(d, WEB):
             continue
         names = sorted(os.listdir(d))
-        used = set()
+        used, sound = set(), {}
+        for n in names:                                    # 副檔名大寫的（.MP3）也要認得
+            if n.lower().endswith(AUDIO_EXT) and not n.endswith(tuple(PARTS.values())):
+                sound.setdefault(os.path.splitext(n)[0], n)
+        mixed = {m.group(1) for m in (re.match(r'(.+?)[_＿]混和歌詞\.txt$', n) for n in names) if m}
         for n in names:
             m = re.match(r'(.+?)[_＿]混和歌詞\.txt$', n)
-            if not m:
+            stem = m.group(1) if m else n[:-4] if n.endswith('.txt') else ''
+            if not stem or not m and (stem in mixed or stem not in sound or not is_zh(os.path.join(d, n))):
                 continue
-            stem = m.group(1)
-            audio = next((stem + e for e in AUDIO_EXT if stem + e in names), None)
+            audio = sound.get(stem)
             if audio:
                 used.add(audio)
                 title = stem[len(artist) + 1:] if stem.startswith(artist + '_') else stem
-                songs.append({'artist': artist, 'stem': stem, 'title': title, 'dir': d, 'audio': os.path.join(d, audio),
+                songs.append({'artist': artist, 'stem': stem, 'title': title, 'lang': 'ja' if m else 'zh', 'dir': d, 'audio': os.path.join(d, audio),
                               'lyrics': os.path.join(d, n), 'srt': os.path.join(d, stem + '_字幕.srt'),
                               'chars': os.path.join(d, stem + '_逐字.json')})
             else:
                 lonely.append('有歌詞沒有音檔：%s/%s' % (artist, n))
         lonely += ['有音檔沒有歌詞：%s/%s' % (artist, n) for n in names
                    if n.lower().endswith(AUDIO_EXT) and not n.endswith(tuple(PARTS.values())) and n not in used]
-    return songs, lonely
+    return sorted(songs, key=lambda s: s['lang'] == 'zh'), lonely      # 日文歌在前，中文歌在後
 
 
 # ---------- 人聲與伴奏檔 ----------
@@ -304,6 +360,16 @@ def parts_todo(s):
 def ts(t):
     ms = max(0, int(round(t * 1000)))
     return '%02d:%02d:%02d,%03d' % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000)
+
+
+def rename(old, new):
+    """寫完的檔案換成正式檔名。OneDrive 或防毒軟體正在看這個檔案時會被擋住，最多等 30 秒。"""
+    for _ in range(120):
+        try:
+            return os.replace(old, new)
+        except PermissionError:
+            time.sleep(0.25)
+    os.replace(old, new)
 
 
 def write_srt(path, lines, times):

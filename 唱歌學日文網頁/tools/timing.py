@@ -29,6 +29,9 @@ def load_tips(stem, tag, kind='句'):
 
 
 def letters(l):
+    if l.get('lang') == 'zh':
+        import lyrics, zh
+        return ''.join(zh.sounds(lyrics.units(l)))
     return re.sub(r'[^a-z]', '', (l['r'] or l['o']).lower())
 
 

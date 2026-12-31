@@ -28,10 +28,15 @@ def say(u):
     return r
 
 
-def raw(timer, em, env, a, b, us):
+def raw(timer, em, env, a, b, l):
     """一句的每個字：[(開口時間, 分數)]；沒有聲音的字（標點）是 None。只在這句的範圍內找。"""
+    us = L.units(l)
     k0, k1 = int(a / 0.02), min(len(em), int(b / 0.02) + 8)
-    said = [say(u) for u in us]
+    if l.get('lang') == 'zh':
+        import zh
+        said = zh.sounds(us)
+    else:
+        said = [say(u) for u in us]
     if not any(said):
         return [None] * len(us)
     got = timer.letters(em[k0:k1], said, k0 * 0.02)
@@ -124,7 +129,7 @@ def analyse(timer, path, lines, times, tips=None):
     em, env = timer.emit(x), timing.loud(x)
     em[timing.quiet(env, len(em)), 1:-1] -= 12
     text = [[u[0] for u in L.units(l)] for l in lines]
-    rows = [raw(timer, em, env, a, b, L.units(l)) for l, (a, b) in zip(lines, times)]
+    rows = [raw(timer, em, env, a, b, l) for l, (a, b) in zip(lines, times)]
     twins(rows, text)
     out = []
     for i, (r, (a, b)) in enumerate(zip(rows, times)):
@@ -167,7 +172,8 @@ def make(timer, home, s, lines, times, again=False, out=None, before=None):
             continue
         hand = {}
         if o and before and len(before) == len(lines):
-            hand = {j: round(max(v + before[i][0] - times[i][0], j * 0.05), 2) for j, (v, a) in enumerate(zip(*o)) if v != a}
+            # 和「AI 的時間＋程式自動擠開」比，不同的才是手動改的
+            hand = {j: round(max(v + before[i][0] - times[i][0], j * 0.05), 2) for j, (v, a) in enumerate(zip(o[0], pin(o[1], {}))) if v != a}
         kept += len(hand)
         rows.append((pin(n, hand), n))
     L.write_chars(out or s['chars'], tag, text, rows)

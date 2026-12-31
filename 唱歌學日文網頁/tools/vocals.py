@@ -81,7 +81,7 @@ def write(x, out, args):
     """x 是 [聲道, 取樣點]。先寫到 .part 再改名，中途停掉也不會留下壞檔。"""
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(x.shape[0]), '-i', '-'] + args + [out + '.part'],
                    input=x.numpy().T.astype(np.float32).tobytes(), check=True)
-    os.replace(out + '.part', out)
+    L.rename(out + '.part', out)
 
 
 def write_part(x, s, kind, t):

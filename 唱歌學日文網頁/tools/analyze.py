@@ -27,14 +27,14 @@ def new_way(F, timer, home, s, lines):
     weak = [i for i, (q, first) in enumerate(score) if (q < 0.5 or first < 0.3) and len(tips.get(i, ())) < 3]
     # 發音對得不夠清楚的句子，不給歌詞重新聽寫一次，聽到的是不是這一句
     spans = [times[i] for i in weak]
-    a, b = (align.hear(F, whisper.load_audio(x), spans) if weak else [] for x in (path, s['audio']))
+    a, b = (align.hear(F, whisper.load_audio(x), spans, s['lang']) if weak else [] for x in (path, s['audio']))
     sure = {i: max(align.alike(lines[i], x), align.alike(lines[i], y)) for i, x, y in zip(weak, a, b)}
     return [[p, q, 1.0 if i not in sure and i not in tips else 0.8 if sure.get(i, 1) >= 0.6 or score[i][0] >= 0.5 else 0.5 if sure[i] >= 0.4 else 0.3]
             for i, (p, q) in enumerate(times)]
 
 
 def old_way(F, model, s, lines):
-    """沒有人聲分離與對齊模型時用的方法：只靠 Whisper。"""
+    """沒有人聲分離與對齊模型時用的方法：只靠 Whisper。只會日文。"""
     audio = whisper.load_audio(s['audio'])
     r = align.analyse(model, audio, lines)
     return align.polish(F, audio, align.voice(s['audio']), lines, r['times'])[0]
